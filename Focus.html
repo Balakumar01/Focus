@@ -289,6 +289,11 @@ dialog{background:var(--bg);border:1px solid var(--line)}
 .fx::before{background:linear-gradient(0deg,#020d0af2,#020d0aa6 45%,transparent 75%)}}
 
 #rain,.flash{display:none}
+
+/* Focus enhancements: category board, notes and investments */
+.viewtabs{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.viewtabs button{font-size:13px;padding:7px 12px}.viewtabs .on{background:linear-gradient(135deg,#7c5cff,#ff4f8b);color:#fff;border-color:transparent}
+.todo-board{display:flex;gap:10px;overflow-x:auto;padding:3px 1px 12px}.todo-col{flex:1 0 190px;min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--sh)}.todo-col h4{padding:10px 12px;color:#fff;background:linear-gradient(135deg,#7c5cff,#ff4f8b);font-size:13px}.todo-card{padding:10px 12px;border-top:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}.todo-card small{display:block;color:var(--mute);margin-top:4px}.notes-panel{margin:12px 0;padding:11px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--sh)}.notes-panel label{font-weight:750;font-size:13px;display:block;margin-bottom:6px}.notes-panel textarea{width:100%;min-height:58px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px}.iv-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.iv-form input{min-width:0}.iv-form input:last-of-type{grid-column:1/-1}.iv-table{width:100%;border-collapse:collapse;min-width:580px;font-size:13px}.iv-table th,.iv-table td{padding:9px;border-bottom:1px solid var(--line);text-align:left}.iv-table th{background:var(--bg);color:var(--mute)}.iv-table input{width:100%;min-width:75px;border:1px solid var(--line);border-radius:8px;padding:7px;background:var(--card);color:var(--ink)}.iv-table .iv-comment{min-width:150px}.iv-table button{padding:4px 8px}.iv-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+
 </style>
 </head>
 <body class="lk">
@@ -307,7 +312,9 @@ dialog{background:var(--bg);border:1px solid var(--line)}
 <button data-tab="todo"><span>✎</span>To-do</button>
 <button data-tab="dates"><span>▤</span>Dates</button>
 <button data-tab="spend"><span>₹</span>Spend</button>
-<button data-tab="chart"><span>▥</span>Charts</button>
+<button data-tab="investment"><span>↗</span>Invest</button>
+<button data-tab="investchart"><span>▥</span>Invest view</button>
+<button data-tab="chart"><span>▤</span>Charts</button>
 </nav>
 <dialog id="dlg"></dialog>
 <button id="note" data-act="undo" hidden></button>
@@ -329,7 +336,11 @@ const key=r=>(r||'').trim().toLowerCase()||'no reason';
 const hue=s=>[...(s||'')].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
 const blank=()=>({id:uid(),d:'',a:'',r:'',by:''}),filled=x=>x.a!==''||x.r!==''||x.d!==''||x.by!=='';
 const pad=d=>{while(d.sp.length<25||filled(d.sp[d.sp.length-1]))d.sp.push(blank())};
-const norm=d=>{d.sp=(d.sp||[]).map(x=>({...x,by:x.by||''}));d.cats=d.cats||CATS.slice();d.cur=d.cur||'';d.fl=d.fl||{y:[],m:[],r:[]};d.th=d.th||'auto';d.bud=+d.bud||0;if(!d.v){d.sp=d.sp.filter(filled).reverse();d.v=3}pad(d);return d};
+const padInvestment=()=>{while(S.inv.length<25||filled(S.inv[S.inv.length-1]))S.inv.push(blank())};
+const activeRows=()=>S.tab==='investment'?S.inv:S.sp;
+const activeName=()=>S.tab==='investment'?'inv':'sp';
+const padActive=()=>S.tab==='investment'?padInvestment():pad(S);
+const norm=d=>{d.sp=(d.sp||[]).map(x=>({...x,by:x.by||''}));d.cats=d.cats||CATS.slice();d.cur=d.cur||'';d.fl=d.fl||{y:[],m:[],r:[]};d.th=d.th||'auto';d.bud=+d.bud||0;d.inv=Array.isArray(d.inv)?d.inv.map(x=>({id:x.id||uid(),d:x.d||'',a:x.a??x.p??'',r:x.r??(x.p!==undefined?(x.a??''):(x.amount??'')),by:x.by??x.c??''})):[];d.notes=d.notes||'';d.todoView=d.todoView||'list';if(!d.v){d.sp=d.sp.filter(filled).reverse();d.v=3}pad(d);return d};
 const fresh=()=>({v:3,td:[['Plan this week’s Instagram posts',1,'Instagram'],['Log this month’s payments',1,'Personal'],['Finish the next course module',2,'Learning'],['Excel add-in: write the MVP feature list',3,'Work'],['Book the MS exam date',5,'Exam'],['Compare term insurance, LIC, Post Office',7,'Life plan'],['Clean mobile',null,'Errands'],['Buy new things',null,'Errands'],['Join TT: find a club or coach',null,'Life plan'],['Car driving class: shortlist 2 schools',null,'Life plan'],['Choose a car model',null,'Life plan']].map(([t,n,c])=>({id:uid(),t,d:n==null?'':ad(n),c})),sp:[],tab:'home'});
 let S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!Array.isArray(S.td)||!Array.isArray(S.sp))S=fresh();
@@ -343,7 +354,7 @@ if(!S.nov2026TransactionsImported){
 }
 const save=()=>{if(ok)try{localStorage.setItem(K,JSON.stringify(S))}catch(e){ok=false}};
 const toast=m=>{const n=$('#note');n.textContent=m;n.hidden=false;navigator.vibrate&&navigator.vibrate(8);clearTimeout(toast.t);toast.t=setTimeout(()=>n.hidden=true,4500)};
-const tot=()=>{const m=today().slice(0,7);$('#tm').textContent=money(sum(S.sp.filter(x=>(x.d||'').startsWith(m))));$('#ta').textContent=money(sum(S.sp))};
+const tot=()=>{const m=today().slice(0,7),rows=activeRows(),v=x=>S.tab==='investment'?(+x.r||0):(+x.a||0);if($('#tm'))$('#tm').textContent=money(rows.filter(x=>(x.d||'').startsWith(m)).reduce((n,x)=>n+v(x),0));if($('#ta'))$('#ta').textContent=money(rows.reduce((n,x)=>n+v(x),0))};
 const mq=matchMedia('(prefers-color-scheme:dark)'),theme=()=>document.documentElement.classList.toggle('dk',S.th=='dark'||(S.th!='light'&&mq.matches));
 if(mq.addEventListener)mq.addEventListener('change',theme);
 
@@ -369,10 +380,24 @@ function vHome(){
 }
 
 function vTodo(){
- const tz=today();
- return `<form id="addf" class="addf"><input class="box" name="t" placeholder="Write a to-do, press Enter" autocomplete="off" enterkeyhint="done"><div class="cr" id="cr">${crow()}</div><input class="box" type="date" name="d" aria-label="Date"><button class="pri">Add</button></form><div class="clipbar"><button type="button" data-act="tdcopy">Copy to-dos</button><button type="button" data-act="tdpaste">Paste to-dos</button></div>
- <div class="pad">${S.td.map(x=>`<div class="ln" data-l="td" data-id="${x.id}"><input data-k="t" value="${esc(x.t)}" aria-label="To-do"><label class="cat${x.c?' has':''}" style="--k:${hue(x.c)}"><span>${esc(x.c||'Tag')}</span><select data-k="c" aria-label="Category"><option value="">No tag</option>${S.cats.map(c=>`<option${c==x.c?' selected':''}>${esc(c)}</option>`).join('')}</select></label><label class="dtw${x.d?(x.d<tz?' has late':' has'):''}"><span>${x.d?sh(x.d):'📅'}</span><input type="date" data-k="d" value="${x.d}" aria-label="Date"></label><button data-act="tdel" data-id="${x.id}" aria-label="Remove">×</button></div>`).join('')||'<p class="none">Your page is empty. Write the first line above.</p>'}</div>`
+ const tz=today(),cats=[...S.cats,...new Set(S.td.map(x=>(x.c||'').trim()).filter(c=>c&&!S.cats.includes(c)))];
+ const board=`<div class="todo-board">${cats.map(c=>`<section class="todo-col"><h4>${esc(c)}</h4>${S.td.filter(x=>(x.c||'')===c).map(x=>`<div class="todo-card">${esc(x.t||'Untitled')}<small>${x.d?esc(sh(x.d)):'No date'}</small></div>`).join('')||'<div class="todo-card sm">No tasks yet</div>'}</section>`).join('')}${S.td.some(x=>!x.c)?`<section class="todo-col"><h4>Uncategorized</h4>${S.td.filter(x=>!x.c).map(x=>`<div class="todo-card">${esc(x.t||'Untitled')}<small>${x.d?esc(sh(x.d)):'No date'}</small></div>`).join('')}</section>`:''}</div>`;
+ return `<form id="addf" class="addf"><input class="box" name="t" placeholder="Write a to-do, press Enter" autocomplete="off" enterkeyhint="done"><div class="cr" id="cr">${crow()}</div><input class="box" type="date" name="d" aria-label="Date"><button class="pri">Add</button></form><div class="clipbar"><button type="button" data-act="tdcopy">Copy to-dos</button><button type="button" data-act="tdpaste">Paste to-dos</button><button type="button" data-act="tdcsv">Download CSV</button><button type="button" data-act="notify">Enable due-date alerts</button></div>
+ <div class="viewtabs"><button data-act="tdview" data-v="list" class="${S.todoView==='list'?'on':''}">List view</button><button data-act="tdview" data-v="board" class="${S.todoView==='board'?'on':''}">Category board</button></div>
+ ${S.todoView==='board'?board:`<div class="pad">${S.td.map(x=>`<div class="ln" data-l="td" data-id="${x.id}"><input data-k="t" value="${esc(x.t)}" aria-label="To-do"><label class="cat${x.c?' has':''}" style="--k:${hue(x.c)}"><span>${esc(x.c||'Tag')}</span><select data-k="c" aria-label="Category"><option value="">No tag</option>${S.cats.map(c=>`<option${c==x.c?' selected':''}>${esc(c)}</option>`).join('')}</select></label><label class="dtw${x.d?(x.d<tz?' has late':' has'):''}"><span>${x.d?sh(x.d):'📅'}</span><input type="date" data-k="d" value="${x.d}" aria-label="Date"></label><button data-act="tdel" data-id="${x.id}" aria-label="Remove">×</button></div>`).join('')||'<p class="none">Your page is empty. Write the first line above.</p>'}</div>`}
+ <div class="notes-panel"><label for="todoNotes">Notes & reminders</label><textarea id="todoNotes" placeholder="Quick notes, ideas or reminders…">${esc(S.notes)}</textarea><p class="paste-hint">Saved automatically on this device.</p></div>`
 }
+
+function downloadCSV(name,headers,rows){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv='\uFEFF'+[headers,...rows].map(r=>r.map(q).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=url;a.download=name+'-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('CSV downloaded')}
+function vInvestment(){
+ padInvestment();
+ const m=today().slice(0,7),monthTotal=S.inv.filter(x=>(x.d||'').startsWith(m)).reduce((n,x)=>n+(+x.r||0),0),allTotal=S.inv.reduce((n,x)=>n+(+x.r||0),0);
+ return `<div class="sum"><div><small>This month</small><b id="tm">${money(monthTotal)}</b></div><div><small>Total</small><b id="ta">${money(allTotal)}</b></div></div>
+ <div class="tools"><div class="tb"><button data-act="cp">⧉ Copy</button><button data-act="cut">✂ Cut</button><button data-act="pt">⎘ Paste</button><button data-act="clr">⌫ Clear</button><button data-act="sundo">↶ Undo</button><button data-act="rm" class="${rm?'on':''}">▦ Range mode</button><button data-act="spcopy">⧉ Copy all</button><button data-act="spcsv">⇩ Download CSV</button><button data-act="sppaste">⇪ Import investment rows</button></div><div class="st" id="st"></div></div>
+ <div class="sheet${rm?' rm':''}" id="sheet" tabindex="0"><div class="sh"><span></span><span data-col="0"><b>A</b>Date</span><span data-col="1"><b>B</b>P/L</span><span data-col="2"><b>C</b>Amount invested</span><span data-col="3"><b>D</b>Comments</span><span></span></div>${S.inv.map((x,i)=>srow(x,i+1)).join('')}</div>
+ <p class="note">Works like Excel: click or drag to select, arrow keys to move, Shift+arrows to extend, type to edit, Enter/Tab to move, Delete to clear, Ctrl+C / X / V / Z. Paste straight from Excel; headers are matched automatically. On phone: turn on Range mode, then drag.</p>`
+}
+function vInvestChart(){const invested=S.inv.reduce((a,x)=>a+(+x.r||0),0),pl=S.inv.reduce((a,x)=>a+(+x.a||0),0),roi=invested?pl/invested*100:0;const months={};S.inv.filter(filled).forEach(x=>{const m=(x.d||'').slice(0,7)||'Undated';months[m]=(months[m]||0)+(+x.a||0)});const data=Object.entries(months).sort((a,b)=>a[0].localeCompare(b[0]));const mx=Math.max(1,...data.map(x=>Math.abs(x[1])));return `<p class="brandline">Investment overview</p><div class="kpi"><div><small>Total invested</small><b>${money(invested)}</b></div><div><small>Net P/L</small><b>${money(pl)}</b></div><div><small>Return</small><b>${roi.toFixed(2)}%</b></div><div><small>Entries</small><b>${S.inv.filter(filled).length}</b></div></div><h3 class="sec">Monthly P/L</h3>${data.length?`<div class="reason-breakdown">${data.map(([m,v])=>`<div class="reason-row"><div class="reason-name">${esc(m)}</div><div class="reason-bar-wrap"><div class="reason-bar" style="--w:${Math.abs(v)/mx*100}%"></div></div><div class="reason-value">${money(v)}</div></div>`).join('')}</div>`:'<p class="empty">Add investment rows to see monthly performance.</p>'}`}
 
 function vDates(){
   const tz=today(),cats=[...S.cats];
@@ -412,7 +437,7 @@ const spendCols=['d','a','r','by'];
 let SR=null,drag=0,ed=null,rm=0,und=[],px=0,py=0,raf=0,tc=null;
 const sheetEl=()=>$('#sheet'),cell=(r,c)=>sheetEl()?.children[r+1]?.children[c+1];
 const dfull=d=>d&&/^\d{4}-/.test(d)?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):(d||'');
-const disp=(x,k)=>k==='d'?(x.d?(/^\d{4}-/.test(x.d)?x.d.slice(8,10)+'/'+x.d.slice(5,7)+'/'+x.d.slice(2,4):x.d):''):k==='a'?(x.a===''||x.a==null?'':(+x.a).toLocaleString('en-IN',{maximumFractionDigits:2})):(x[k]||'');
+const disp=(x,k)=>k==='d'?(x.d?(/^\d{4}-/.test(x.d)?x.d.slice(8,10)+'/'+x.d.slice(5,7)+'/'+x.d.slice(2,4):x.d):''):k==='a'?(x.a===''||x.a==null?'':(+x.a).toLocaleString('en-IN',{maximumFractionDigits:2})):(S.tab==='investment'&&k==='r'&&x[k]!==''&&x[k]!=null?(+x[k]).toLocaleString('en-IN',{maximumFractionDigits:2}):(x[k]||''));
 const tsvq=v=>{v=String(v==null?'':v);return /[\t\n"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function tsv(raw){const rows=[];let row=[],cur='',q=false;raw=String(raw||'').replace(/\r\n?/g,'\n');
  for(let i=0;i<raw.length;i++){const ch=raw[i];
@@ -425,11 +450,11 @@ function tsv(raw){const rows=[];let row=[],cur='',q=false;raw=String(raw||'').re
  return rows}
 const rng=()=>SR&&{r0:Math.min(SR.r1,SR.r2),r1:Math.max(SR.r1,SR.r2),c0:Math.min(SR.c1,SR.c2),c1:Math.max(SR.c1,SR.c2)};
 const need=()=>{if(!SR){toast('Select cells first');return false}return true};
-const snap=()=>{und.push(JSON.stringify(S.sp));if(und.length>50)und.shift()};
-function undo(){if(!und.length){toast('Nothing to undo');return}S.sp=JSON.parse(und.pop());pad(S);render();toast('Undone')}
+const snap=()=>{und.push(JSON.stringify(activeRows()));if(und.length>50)und.shift()};
+function undo(){if(!und.length){toast('Nothing to undo');return}const rows=activeRows(),restored=JSON.parse(und.pop());rows.splice(0,rows.length,...restored);padActive();render();toast('Undone')}
 function stat(){const s=$('#st');if(!s)return;const g=rng();
  if(!g){s.innerHTML='Click a cell · drag to select · Ctrl+C / Ctrl+V work like Excel';return}
- let t=0,k=0;for(let r=g.r0;r<=g.r1;r++){if(g.c0<=1&&g.c1>=1){const v=+(S.sp[r]||{}).a;if(v){t+=v;k++}}}
+ let t=0,k=0;for(let r=g.r0;r<=g.r1;r++){if(g.c0<=1&&g.c1>=1){const v=+(activeRows()[r]||{}).a;if(v){t+=v;k++}}}
  s.innerHTML=`<b>${g.r1-g.r0+1} × ${g.c1-g.c0+1}</b> selected`+(k?` · Sum <b>${money(t)}</b> · Avg ${money(t/k)}`:'')}
 function drawSpendRange(){
  const sh=sheetEl();if(!sh)return;
@@ -443,49 +468,49 @@ function drawSpendRange(){
  stat()}
 function pick(el,ext){const row=el.closest('.sr'),r=+row.dataset.row,c=spendCols.indexOf(el.dataset.k);if(c<0)return;
  if(ext&&SR){if(SR.r2===r&&SR.c2===c)return;SR.r2=r;SR.c2=c}else SR={r1:r,c1:c,r2:r,c2:c};drawSpendRange()}
-function move(dr,dc,ex){if(!SR)return;const R=S.sp.length-1;
+function move(dr,dc,ex){if(!SR)return;const R=activeRows().length-1;
  if(ex){SR.r2=Math.max(0,Math.min(R,SR.r2+dr));SR.c2=Math.max(0,Math.min(3,SR.c2+dc))}
  else{const r=Math.max(0,Math.min(R,SR.r1+dr)),c=Math.max(0,Math.min(3,SR.c1+dc));SR={r1:r,c1:c,r2:r,c2:c}}
  drawSpendRange();const t=ex?cell(SR.r2,SR.c2):cell(SR.r1,SR.c1);t&&t.scrollIntoView({block:'nearest',inline:'nearest'})}
 function setVal(x,k,v){v=String(v==null?'':v).trim();
  if(k==='d'){if(v==='')x.d='';else{const i=spendDateISO(v);if(!i)return false;x.d=i}}
- else if(k==='a'){v=v.replace(/[₹,\s]/g,'').replace(/^\((.*)\)$/,'$1');if(v!==''&&!isFinite(+v))return false;x.a=v}
+ else if(k==='a'||(S.tab==='investment'&&k==='r')){v=v.replace(/[₹,\s]/g,'').replace(/^\((.*)\)$/,'$1');if(v!==''&&!isFinite(+v))return false;x[k]=v}
  else x[k]=v;return true}
-function paintRow(r){const row=sheetEl()?.children[r+1],x=S.sp[r];if(!row||!x)return;spendCols.forEach((k,i)=>{row.children[i+1].textContent=disp(x,k)});row.classList.toggle('f',filled(x))}
-function grow(){const sh=sheetEl();while(filled(S.sp[S.sp.length-1])){const n=blank();S.sp.push(n);sh&&sh.insertAdjacentHTML('beforeend',srow(n,S.sp.length))}}
-function edit(txt){if(!SR||ed)return;const r=SR.r1,c=SR.c1,el=cell(r,c),x=S.sp[r],k=spendCols[c];if(!el||!x)return;
- const i=document.createElement('input');i.id='ed';i.autocomplete='off';i.inputMode=k==='a'?'decimal':'text';if(k==='d')i.placeholder='DD/MM/YY';
+function paintRow(r){const row=sheetEl()?.children[r+1],x=activeRows()[r];if(!row||!x)return;spendCols.forEach((k,i)=>{row.children[i+1].textContent=disp(x,k)});row.classList.toggle('f',filled(x))}
+function grow(){const sh=sheetEl();while(filled(activeRows()[activeRows().length-1])){const n=blank();activeRows().push(n);sh&&sh.insertAdjacentHTML('beforeend',srow(n,activeRows().length))}}
+function edit(txt){if(!SR||ed)return;const r=SR.r1,c=SR.c1,el=cell(r,c),x=activeRows()[r],k=spendCols[c];if(!el||!x)return;
+ const i=document.createElement('input');i.id='ed';i.autocomplete='off';i.inputMode=(k==='a'||(S.tab==='investment'&&k==='r'))?'decimal':'text';if(k==='d')i.placeholder='DD/MM/YY';
  i.value=txt!==undefined?txt:(k==='a'?x.a:disp(x,k));el.textContent='';el.appendChild(i);ed={r,c};i.focus();if(txt===undefined)i.select();
  i.addEventListener('blur',()=>{if(ed)commit()})}
 function commit(){if(!ed)return;const{r,c}=ed,i=$('#ed'),v=i?i.value:'';ed=null;i&&i.remove();
- const x=S.sp[r],k=spendCols[c];snap();
- if(setVal(x,k,v)){if(k!=='d'&&v.trim()&&!x.d)x.d=today()}else{und.pop();toast(k==='d'?'Use a date like 29/10/26':'Enter a number')}
+ const x=activeRows()[r],k=spendCols[c];snap();
+ if(setVal(x,k,v)){if(k!=='d'&&v.trim()&&!x.d)x.d=today()}else{und.pop();toast(k==='d'?'Use a date like 29/10/26':'Enter a valid number')}
  paintRow(r);grow();tot();save();drawSpendRange()}
 function cancelEdit(){if(!ed)return;const r=ed.r;ed=null;$('#ed')?.remove();paintRow(r)}
-function selText(){const g=rng();const o=[];for(let r=g.r0;r<=g.r1;r++){const x=S.sp[r]||{};const row=[];for(let c=g.c0;c<=g.c1;c++){const k=spendCols[c];row.push(tsvq(k==='d'?dfull(x.d):(x[k]??'')))}o.push(row.join('\t'))}return o.join('\n')}
-function clearSel(){const g=rng();snap();for(let r=g.r0;r<=g.r1;r++){const x=S.sp[r];if(!x)continue;for(let c=g.c0;c<=g.c1;c++)x[spendCols[c]]='';paintRow(r)}tot();save();toast('Cleared')}
+function selText(){const g=rng();const o=[];for(let r=g.r0;r<=g.r1;r++){const x=activeRows()[r]||{};const row=[];for(let c=g.c0;c<=g.c1;c++){const k=spendCols[c];row.push(tsvq(k==='d'?dfull(x.d):(x[k]??'')))}o.push(row.join('\t'))}return o.join('\n')}
+function clearSel(){const g=rng();snap();for(let r=g.r0;r<=g.r1;r++){const x=activeRows()[r];if(!x)continue;for(let c=g.c0;c<=g.c1;c++)x[spendCols[c]]='';paintRow(r)}tot();save();toast('Cleared')}
 function pasteGrid(raw){
  let g=tsv(raw);if(!g.length||!SR)return;const gr=rng();let c0=gr.c0,r0=gr.r0;
- const hm=g[0].map(h=>{h=h.toLowerCase();return /date/.test(h)?0:/spent|paid|person/.test(h)?3:/amount|withdraw|debit/.test(h)?1:/narrat|reason|descr|particular/.test(h)?2:-1});
+ const hm=g[0].map(h=>{h=h.toLowerCase();if(S.tab==='investment')return /date/.test(h)?0:/p\s*\/?l|profit|loss/.test(h)?1:/amount|invested|principal/.test(h)?2:/comment|note|description/.test(h)?3:-1;return /date/.test(h)?0:/spent|paid|person/.test(h)?3:/amount|withdraw|debit/.test(h)?1:/narrat|reason|descr|particular/.test(h)?2:-1});
  if(hm.filter(i=>i>=0).length>=2){g.shift();g=g.map(r=>{const o=['','','',''];hm.forEach((ci,j)=>{if(ci>=0)o[ci]=r[j]||''});return o});c0=0}
  else if(/^\s*date\s*$/i.test(g[0][0]||'')&&g.length>1)g.shift();
  if(!g.length)return;snap();let bad=0;const n=g.length,w=Math.max(...g.map(r=>r.length));
- if(n===1&&w===1&&(gr.r1>gr.r0||gr.c1>gr.c0)){for(let r=gr.r0;r<=gr.r1;r++)for(let c=gr.c0;c<=gr.c1;c++)if(!setVal(S.sp[r],spendCols[c],g[0][0]))bad++;SR={r1:gr.r0,c1:gr.c0,r2:gr.r1,c2:gr.c1}}
- else{while(S.sp.length<r0+n+1)S.sp.push(blank());
-  g.forEach((cells,i)=>{const x=S.sp[r0+i];cells.forEach((v,j)=>{const c=c0+j;if(c>3)return;if(!setVal(x,spendCols[c],v))bad++});if(filled(x)&&!x.d)x.d=today()});
+ if(n===1&&w===1&&(gr.r1>gr.r0||gr.c1>gr.c0)){for(let r=gr.r0;r<=gr.r1;r++)for(let c=gr.c0;c<=gr.c1;c++)if(!setVal(activeRows()[r],spendCols[c],g[0][0]))bad++;SR={r1:gr.r0,c1:gr.c0,r2:gr.r1,c2:gr.c1}}
+ else{while(activeRows().length<r0+n+1)activeRows().push(blank());
+  g.forEach((cells,i)=>{const x=activeRows()[r0+i];cells.forEach((v,j)=>{const c=c0+j;if(c>3)return;if(!setVal(x,spendCols[c],v))bad++});if(filled(x)&&!x.d)x.d=today()});
   SR={r1:r0,c1:c0,r2:r0+n-1,c2:Math.min(3,c0+w-1)}}
- pad(S);render();cell(SR.r1,SR.c1)?.scrollIntoView({block:'nearest'});
+ padActive();render();cell(SR.r1,SR.c1)?.scrollIntoView({block:'nearest'});
  toast(`Pasted ${n} row${n>1?'s':''}`+(bad?` · ${bad} cell${bad>1?'s':''} skipped (bad date/number)`:''))}
 function addTodos(raw,idx){
  const g=tsv(raw).filter(r=>r.some(v=>v.trim()));if(!g.length)return;
  const items=g.map(r=>{const t=(r[0]||'').trim(),d=spendDateISO(r[1]||''),cn=(r[2]||'').trim(),c=S.cats.find(x=>x.toLowerCase()===cn.toLowerCase())||(cn?'':S.cur);return{id:uid(),t,d,c:c||''}}).filter(x=>x.t);
  if(!items.length)return;if(idx<0)S.td.unshift(...items);else S.td.splice(idx+1,0,...items);render();toast(items.length+' to-do'+(items.length>1?'s':'')+' added')}
-const srow=(x,n)=>`<div class="sr${filled(x)?' f':''}" data-l="sp" data-id="${x.id}" data-row="${n-1}"><i class="rn">${n}</i>${spendCols.map(k=>`<div class="c${k==='a'?' a':''}" data-k="${k}">${esc(disp(x,k))}</div>`).join('')}<button class="x" data-act="sdel" data-id="${x.id}" aria-label="Remove row ${n}">×</button></div>`;
+const srow=(x,n)=>`<div class="sr${filled(x)?' f':''}" data-l="${activeName()}" data-id="${x.id}" data-row="${n-1}"><i class="rn">${n}</i>${spendCols.map(k=>`<div class="c${k==='a'?' a':''}" data-k="${k}">${esc(disp(x,k))}</div>`).join('')}<button class="x" data-act="sdel" data-id="${x.id}" aria-label="Remove row ${n}">×</button></div>`;
 
 function vSpend(){
  pad(S);const m=today().slice(0,7);
  return `<div class="sum"><div><small>This month</small><b id="tm">${money(sum(S.sp.filter(x=>(x.d||'').startsWith(m))))}</b></div><div><small>Total</small><b id="ta">${money(sum(S.sp))}</b></div></div>
- <div class="tools"><div class="tb"><button data-act="cp">⧉ Copy</button><button data-act="cut">✂ Cut</button><button data-act="pt">⎘ Paste</button><button data-act="clr">⌫ Clear</button><button data-act="sundo">↶ Undo</button><button data-act="rm" class="${rm?'on':''}">▦ Range mode</button><button data-act="spcopy">⧉ Copy all</button><button data-act="sppaste">⇪ Import bank rows</button></div><div class="st" id="st"></div></div>
+ <div class="tools"><div class="tb"><button data-act="cp">⧉ Copy</button><button data-act="cut">✂ Cut</button><button data-act="pt">⎘ Paste</button><button data-act="clr">⌫ Clear</button><button data-act="sundo">↶ Undo</button><button data-act="rm" class="${rm?'on':''}">▦ Range mode</button><button data-act="spcopy">⧉ Copy all</button><button data-act="spcsv">⇩ Download CSV</button><button data-act="sppaste">⇪ Import bank rows</button></div><div class="st" id="st"></div></div>
  <div class="sheet${rm?' rm':''}" id="sheet" tabindex="0"><div class="sh"><span></span><span data-col="0"><b>A</b>Date</span><span data-col="1"><b>B</b>Amount</span><span data-col="2"><b>C</b>Reason</span><span data-col="3"><b>D</b>Spent by</span><span></span></div>${S.sp.map((x,i)=>srow(x,i+1)).join('')}</div>
  <p class="note">Works like Excel: click or drag to select, arrow keys to move, Shift+arrows to extend, type to edit, Enter/Tab to move, Delete to clear, Ctrl+C / X / V / Z. Paste straight from Excel, headers are matched automatically. On phone: turn on Range mode, then drag.</p>`
 }
@@ -563,6 +588,23 @@ const parseSpendPaste=raw=>{
  return out;
 };
 
+function parseInvestmentPaste(raw){
+ const lines=String(raw||'').replace(/^\uFEFF/,'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),out=[];
+ for(const line of lines){
+  const c=line.includes('\t')?line.split('\t'):splitCSVLine(line);
+  if(c.length<3)continue;
+  const h=c.map(v=>v.toLowerCase().trim());
+  if(h.some(v=>v==='date')&&h.some(v=>/p\/l|profit|loss/.test(v)))continue;
+  const d=spendDateISO(c[0]),pl=String(c[1]||'').replace(/[₹,\s]/g,''),amount=String(c[2]||'').replace(/[₹,\s]/g,''),comments=c.slice(3).join(' ').trim();
+  if(!d||(pl!==''&&!isFinite(+pl))||(amount!==''&&!isFinite(+amount)))continue;
+  out.push({id:uid(),d,a:pl,r:amount,by:comments});
+ }
+ return out;
+}
+function openInvestmentPaste(){
+ dlg.innerHTML=`<div class="paste-panel"><h2>Paste multiple investment rows</h2><p class="paste-hint">Paste Date, P/L, Amount invested and Comments from Excel or CSV. The first row may contain headers.</p><textarea id="bulkSpendText" placeholder="Date&#9;P/L&#9;Amount invested&#9;Comments&#10;06/12/26&#9;250&#9;10000&#9;Mutual fund"></textarea><div class="paste-status" id="bulkSpendStatus">No rows checked yet.</div><div class="paste-actions"><button type="button" data-act="spcheck">Check rows</button><button type="button" class="pri" data-act="spimport" disabled id="bulkSpendImport">Import all rows</button><button type="button" data-act="close">Cancel</button></div></div>`;
+ if(!dlg.open)dlg.showModal();
+}
 function openSpendPaste(){
  dlg.innerHTML=`<div class="paste-panel"><h2>Paste multiple transactions</h2><p class="paste-hint">Paste the full table copied from Excel, a bank statement, CSV, or a Markdown table. Include Date, Narration/Reason and Withdrawal Amount columns. Optional fourth column: Spent By.</p><textarea id="bulkSpendText" placeholder="Date&#9;Narration&#9;Withdrawal Amt.&#10;29/10/26&#9;RRD CAFÉ&#9;18&#10;29/10/26&#9;RECHARGE&#9;19&#9;Bala"></textarea><div class="paste-status" id="bulkSpendStatus">No rows checked yet.</div><div class="paste-actions"><button type="button" data-act="spcheck">Check rows</button><button type="button" class="pri" data-act="spimport" disabled id="bulkSpendImport">Import all rows</button><button type="button" data-act="close">Cancel</button></div></div>`;
  if(!dlg.open)dlg.showModal();
@@ -571,7 +613,7 @@ function openSpendPaste(){
 function menu(){
  dlg.innerHTML=`<div class="menu"><h2>${NAME}</h2><p class="sm">Signed in on this device</p><p class="sm" style="margin-top:14px">Theme</p>
  <div class="chips">${[['auto','Auto'],['light','Light'],['dark','Dark']].map(([k,n])=>`<button class="chip${S.th==k?' on':''}" data-act="th" data-v="${k}">${n}</button>`).join('')}</div>
- <button data-act="bud">Monthly budget${S.bud?': '+money(S.bud):''}</button><button data-act="csv">Download CSV</button><button data-act="exp">Export backup (JSON)</button>
+ <button data-act="bud">Monthly budget${S.bud?': '+money(S.bud):''}</button><button data-act="monthlymail">Prepare monthly email report</button><button data-act="csv">Download combined CSV</button><button data-act="exp">Export backup (JSON)</button>
  <label class="chip" style="display:block;text-align:center;margin-top:10px;border-radius:12px;padding:9px 12px;font-size:15px">Import backup<input type="file" accept=".json" id="imp"></label>
  <button data-act="out">Sign out</button><button data-act="close">Close</button></div>`;
  if(!dlg.open)dlg.showModal();
@@ -581,12 +623,12 @@ function render(j){if(ed)commit();
  const a=$('#addf'),keep=a&&[a.elements.t.value,a.elements.d.value];
  $('#sub').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})+(ok?'':'. Preview only, changes are not saved here');
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==S.tab));
- const A=$('#app');A.innerHTML=({home:vHome,todo:vTodo,dates:vDates,spend:vSpend,chart:vChart}[S.tab]||vHome)();
+ const A=$('#app');A.innerHTML=({home:vHome,todo:vTodo,dates:vDates,spend:vSpend,investment:vInvestment,investchart:vInvestChart,chart:vChart}[S.tab]||vHome)();
  if(j){A.classList.remove('in');void A.offsetWidth;A.classList.add('in')}
  const b=$('#addf');if(b&&keep){b.elements.t.value=keep[0];b.elements.d.value=keep[1]}
- if(j&&S.tab=='spend'){const r=$('#sheet').children[S.sp.findIndex(x=>!filled(x))+1];r&&r.scrollIntoView({block:'center'})}
+ if(j&&(S.tab=='spend'||S.tab=='investment')){const rows=activeRows(),r=$('#sheet')?.children[rows.findIndex(x=>!filled(x))+1];r&&r.scrollIntoView({block:'center'})}
  save();
- if(S.tab==='spend')drawSpendRange();
+ if(S.tab==='spend'||S.tab==='investment')drawSpendRange();
 }
 
 const unlock=(fast,home)=>{
@@ -604,20 +646,25 @@ document.addEventListener('click',e=>{
  const d=b.dataset;
  if(d.tab){S.tab=d.tab;scrollTo(0,0);render(1);return}
  switch(d.act){
+  case'tdview':S.todoView=d.v;render();return;
+  case'tdcsv':downloadCSV('focus-todos',['To-do','Category','Due date'],S.td.map(x=>[x.t,x.c,x.d]));return;
+  case'notify':if(!('Notification' in window)){toast('This browser does not support notifications');return}Notification.requestPermission().then(v=>{if(v==='granted'){const due=S.td.filter(x=>x.d===today());new Notification('Focus reminders',{body:due.length?due.map(x=>x.t).join(' · '):'No to-dos due today.'});toast('Browser reminders enabled')}else toast('Notification permission was not granted')});return;
+  case'monthlymail':{const m=today().slice(0,7),sp=S.sp.filter(x=>(x.d||'').startsWith(m)),iv=S.inv.filter(x=>(x.d||'').startsWith(m)),td=S.td.filter(x=>(x.d||'').startsWith(m));const spent=sum(sp),invested=iv.reduce((a,x)=>a+(+x.r||0),0),pl=iv.reduce((a,x)=>a+(+x.a||0),0);const body=`Monthly Focus report - ${m}%0D%0A%0D%0ATo-dos due this month: ${td.length}%0D%0ASpending entries: ${sp.length}%0D%0ATotal spend: ${money(spent)}%0D%0AInvestment entries: ${iv.length}%0D%0AAmount invested: ${money(invested)}%0D%0ANet P/L: ${money(pl)}%0D%0A%0D%0AExport CSV from Focus for full details.`;location.href=`mailto:?subject=${encodeURIComponent('Focus monthly activity report - '+m)}&body=${encodeURIComponent(body.replaceAll('%0D%0A','\n'))}`;return}
   case'tdcopy':copyClip(S.td.map(x=>[x.t||'',dfull(x.d),x.c||''].map(tsvq).join('\t')).join('\n'));return;
   case'tdpaste':(async()=>{addTodos(await readClip(),-1)})();return;
-  case'spcopy':{const f=S.sp.filter(filled);copyClip([['Date','Amount','Reason','Spent By'],...f.map(x=>[dfull(x.d),x.a||'',x.r||'',x.by||''].map(tsvq))].map(r=>r.join('\t')).join('\n'));return}
+  case'spcsv':downloadCSV(S.tab==='investment'?'focus-investments':'focus-spend',S.tab==='investment'?['Date','P/L','Amount invested','Comments']:['Date','Amount','Reason','Spent By'],activeRows().filter(filled).map(x=>[x.d,x.a,x.r,x.by]));return;
+  case'spcopy':{const f=activeRows().filter(filled),h=S.tab==='investment'?['Date','P/L','Amount invested','Comments']:['Date','Amount','Reason','Spent By'];copyClip([h,...f.map(x=>[dfull(x.d),x.a||'',x.r||'',x.by||''].map(tsvq))].map(r=>r.join('\t')).join('\n'));return}
   case'cp':if(need())copyClip(selText());return;
   case'cut':if(need()){copyClip(selText());clearSel()}return;
   case'clr':if(need())clearSel();return;
   case'pt':if(need())(async()=>{pasteGrid(await readClip())})();return;
   case'sundo':undo();return;
   case'rm':rm=!rm;b.classList.toggle('on',rm);sheetEl()?.classList.toggle('rm',rm);toast(rm?'Range mode on: drag to select':'Range mode off');return;
-  case'sppaste':openSpendPaste();return;
-  case'spcheck':{const raw=$('#bulkSpendText')?.value||'',rows=parseSpendPaste(raw),status=$('#bulkSpendStatus'),imp=$('#bulkSpendImport');if(status)status.textContent=rows.length?`${rows.length} transaction row(s) recognised. Ready to import.`:'No valid rows found. Check that each row has a date, reason and amount.';if(imp)imp.disabled=!rows.length;return}
-  case'spimport':{const rows=parseSpendPaste($('#bulkSpendText')?.value||'');if(!rows.length){toast('No valid transaction rows found');return}S.sp=S.sp.filter(filled);S.sp.unshift(...rows.reverse());pad(S);dlg.close();render();toast(rows.length+' transaction row(s) imported');return}
+  case'sppaste':S.tab==='investment'?openInvestmentPaste():openSpendPaste();return;
+  case'spcheck':{const raw=$('#bulkSpendText')?.value||'',rows=S.tab==='investment'?parseInvestmentPaste(raw):parseSpendPaste(raw),status=$('#bulkSpendStatus'),imp=$('#bulkSpendImport');if(status)status.textContent=rows.length?`${rows.length} row(s) recognised. Ready to import.`:S.tab==='investment'?'No valid rows found. Check Date, P/L and Amount invested.':'No valid rows found. Check Date, reason and amount.';if(imp)imp.disabled=!rows.length;return}
+  case'spimport':{const rows=S.tab==='investment'?parseInvestmentPaste($('#bulkSpendText')?.value||''):parseSpendPaste($('#bulkSpendText')?.value||'');if(!rows.length){toast('No valid rows found');return}const key=activeName();S[key]=S[key].filter(filled);S[key].unshift(...rows.reverse());padActive();dlg.close();render();toast(rows.length+' row(s) imported');return}
   case'eye':{const p=$('#lp'),show=p.type==='password';p.type=show?'text':'password';b.setAttribute('aria-label',show?'Hide password':'Show password');b.title=show?'Hide password':'Show password';b.innerHTML=show?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 002.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.5 0 10 7 10 7a15.7 15.7 0 01-4 4.7"/><path d="M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7c1.3 0 2.5-.3 3.5-.8"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';return}
-  case'tdel':case'sdel':{const l=d.act=='tdel'?'td':'sp',i=S[l].findIndex(x=>x.id==d.id);last={l,i,x:S[l].splice(i,1)[0]};toast('Removed. Tap to undo');break}
+  case'tdel':case'sdel':{const l=d.act=='tdel'?'td':activeName(),i=S[l].findIndex(x=>x.id==d.id);last={l,i,x:S[l].splice(i,1)[0]};toast('Removed. Tap to undo');break}
   case'undo':if(last){S[last.l].splice(last.i,0,last.x);last=null;$('#note').hidden=true}break;
   case'sl':{const a=S.fl[d.g],i=a.indexOf(d.v);i<0?a.push(d.v):a.splice(i,1);break}
   case'sc':S.fl[d.g]=[];break;
@@ -632,6 +679,7 @@ document.addEventListener('click',e=>{
    const rows=[['Record Type','Date','Category','To-do','Amount (INR)','Reason','Spent By']];
    S.td.forEach(x=>rows.push(['To-do',x.d||'',x.c||'',x.t||'','','']));
    S.sp.filter(filled).forEach(x=>rows.push(['Spend',x.d||'','','',x.a||'',x.r||'',x.by||'']));
+   S.inv.filter(filled).forEach(x=>rows.push(['Investment',x.d||'','','',x.r||'',`P/L: ${x.a||0} | ${x.by||''}`,'']));
    const csv='\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n');
    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
    const a=document.createElement('a');a.href=url;a.download='focus-data-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();
@@ -661,16 +709,18 @@ document.addEventListener('submit',e=>{
 });
 
 document.addEventListener('input',e=>{
- const t=e.target,r=t.closest('[data-l]');
+ const t=e.target;
+ if(t.id==='todoNotes'){S.notes=t.value;save();return}
+ const r=t.closest('[data-l]');
  if(!r||!t.dataset.k)return;
  const l=r.dataset.l,it=S[l].find(x=>x.id==r.dataset.id);
  if(!it)return;
  it[t.dataset.k]=t.dataset.k==='d'?(spendDateISO(t.value)||t.value):t.value;
- if(l=='sp'){
+ if(l=='sp'||l=='inv'){
   if(t.dataset.k!='d'&&!it.d){it.d=today();r.querySelector('[data-k=d]').value=today().slice(8,10)+'/'+today().slice(5,7)+'/'+today().slice(2,4)}
-  r.querySelector('.dc span').textContent=spendDateISO(it.d)?sy(spendDateISO(it.d)):'';
+  if(r.querySelector('.dc span'))r.querySelector('.dc span').textContent=spendDateISO(it.d)?sy(spendDateISO(it.d)):'';
   r.classList.toggle('f',filled(it));
-  if(filled(S.sp[S.sp.length-1])){const n=blank();S.sp.push(n);$('#sheet').insertAdjacentHTML('beforeend',srow(n,S.sp.length))}
+  if(filled(activeRows()[activeRows().length-1])){const n=blank();activeRows().push(n);$('#sheet').insertAdjacentHTML('beforeend',srow(n,activeRows().length))}
   tot();
  }
  save();
@@ -681,12 +731,12 @@ document.addEventListener('paste',e=>{
  const t=e.target,raw=e.clipboardData?.getData('text/plain')||'',multi=/[\n\t]/.test(raw.replace(/[\r\n]+$/,''));
  if(S.tab==='todo'){if(!multi)return;const a=t.closest&&t.closest('#addf')&&t.name==='t',l=t.closest&&t.closest('.ln');
   if(a){e.preventDefault();addTodos(raw,-1)}else if(l&&t.dataset.k==='t'){e.preventDefault();addTodos(raw,S.td.findIndex(x=>x.id==l.dataset.id))}return}
- if(S.tab!=='spend')return;
+ if(S.tab!=='spend'&&S.tab!=='investment')return;
  if(t.id==='ed'){if(!multi)return;ed=null;t.remove();e.preventDefault();pasteGrid(raw);return}
  if(t.closest&&t.closest('input,textarea,select'))return;
  e.preventDefault();if(!SR){toast('Select a cell first');return}pasteGrid(raw)
 });
-const live=()=>S.tab==='spend'&&!document.body.classList.contains('lk')&&!dlg.open;
+const live=()=>['spend','investment'].includes(S.tab)&&!document.body.classList.contains('lk')&&!dlg.open;
 document.addEventListener('copy',e=>{if(!live()||ed||!SR||(e.target.closest&&e.target.closest('input,textarea')))return;e.clipboardData.setData('text/plain',selText());e.preventDefault();toast('Copied '+((rng().r1-rng().r0+1)*(rng().c1-rng().c0+1))+' cell(s)')});
 document.addEventListener('cut',e=>{if(!live()||ed||!SR||(e.target.closest&&e.target.closest('input,textarea')))return;e.clipboardData.setData('text/plain',selText());e.preventDefault();clearSel()});
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.tools button'))e.preventDefault()});
@@ -700,9 +750,9 @@ function tick(){if(!drag){raf=0;return}
  if(px<R.left+50)sh.scrollLeft-=sp(R.left+50-px);else if(px>Math.min(R.right,innerWidth)-40)sh.scrollLeft+=sp(px-(Math.min(R.right,innerWidth)-40));
  hit(px,py);raf=requestAnimationFrame(tick)}
 document.addEventListener('pointerdown',e=>{
- if(S.tab!=='spend'||e.button||!e.target.closest)return;const sh=e.target.closest('#sheet');if(!sh||e.target.closest('button')||e.target.id==='ed')return;
+ if(!['spend','investment'].includes(S.tab)||e.button||!e.target.closest)return;const sh=e.target.closest('#sheet');if(!sh||e.target.closest('button')||e.target.id==='ed')return;
  if(ed)commit();
- const c=e.target.closest('.c'),rn=e.target.closest('.rn'),hd=e.target.closest('.sh [data-col]'),last=Math.max(0,S.sp.map((x,i)=>filled(x)?i:-1).reduce((a,b)=>Math.max(a,b),0));
+ const c=e.target.closest('.c'),rn=e.target.closest('.rn'),hd=e.target.closest('.sh [data-col]'),last=Math.max(0,activeRows().map((x,i)=>filled(x)?i:-1).reduce((a,b)=>Math.max(a,b),0));
  if(e.pointerType==='touch'&&!rm){tc=c?{el:c,x:e.clientX,y:e.clientY}:null;if(rn){SR={r1:+rn.parentElement.dataset.row,c1:0,r2:+rn.parentElement.dataset.row,c2:3};drawSpendRange()}else if(hd){const k=+hd.dataset.col;SR={r1:0,c1:k,r2:last,c2:k};drawSpendRange()}return}
  if(c){pick(c,e.shiftKey);drag=1;px=e.clientX;py=e.clientY;if(!raf)raf=requestAnimationFrame(tick)}
  else if(rn){const r=+rn.parentElement.dataset.row;SR={r1:r,c1:0,r2:r,c2:3};drawSpendRange()}
@@ -711,9 +761,9 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('pointermove',e=>{if(drag){px=e.clientX;py=e.clientY}});
 const endp=e=>{drag=0;if(tc&&e.type==='pointerup'&&Math.hypot(e.clientX-tc.x,e.clientY-tc.y)<10){const same=SR&&SR.r1===SR.r2&&SR.c1===SR.c2&&cell(SR.r1,SR.c1)===tc.el;if(same){edit()}else pick(tc.el)}tc=null};
 document.addEventListener('pointerup',endp);document.addEventListener('pointercancel',endp);
-document.addEventListener('dblclick',e=>{const c=e.target.closest&&e.target.closest('#sheet .c');if(c&&!ed&&S.tab==='spend'){pick(c);edit()}});
+document.addEventListener('dblclick',e=>{const c=e.target.closest&&e.target.closest('#sheet .c');if(c&&!ed&&['spend','investment'].includes(S.tab)){pick(c);edit()}});
 const AR={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
-function jump(dr,dc,ex){const R=S.sp.length-1,em=(r,c)=>{const v=(S.sp[r]||{})[spendCols[c]];return v===''||v==null},ok=(r,c)=>r>=0&&r<=R&&c>=0&&c<=3;
+function jump(dr,dc,ex){const R=activeRows().length-1,em=(r,c)=>{const v=(activeRows()[r]||{})[spendCols[c]];return v===''||v==null},ok=(r,c)=>r>=0&&r<=R&&c>=0&&c<=3;
  const r=ex?SR.r2:SR.r1,c=ex?SR.c2:SR.c1;let nr=r+dr,nc=c+dc;
  if(!ok(nr,nc)){nr=r;nc=c}
  else if(!em(r,c)&&!em(nr,nc)){while(ok(nr+dr,nc+dc)&&!em(nr+dr,nc+dc)){nr+=dr;nc+=dc}}
@@ -730,8 +780,8 @@ document.addEventListener('keydown',e=>{
   return}
  if(t.closest&&t.closest('input,textarea,select,button'))return;
  const k=e.key,m=e.ctrlKey||e.metaKey;
- if(m){if(k==='a'||k==='A'){e.preventDefault();const last=S.sp.map((x,i)=>filled(x)?i:-1).reduce((a,b)=>Math.max(a,b),0);SR={r1:0,c1:0,r2:last,c2:3};drawSpendRange()}
-  else if(k==='z'||k==='Z'){e.preventDefault();undo()}else if(SR&&AR[k]){e.preventDefault();jump(AR[k][0],AR[k][1],e.shiftKey)}else if(SR&&k==='Home'){e.preventDefault();SR={r1:0,c1:0,r2:0,c2:0};drawSpendRange();cell(0,0)?.scrollIntoView({block:'nearest',inline:'nearest'})}else if(SR&&k==='End'){e.preventDefault();const l=S.sp.map((x,i)=>filled(x)?i:-1).reduce((a,b)=>Math.max(a,b),0);SR={r1:l,c1:3,r2:l,c2:3};drawSpendRange();cell(l,3)?.scrollIntoView({block:'nearest',inline:'nearest'})}return}
+ if(m){if(k==='a'||k==='A'){e.preventDefault();const last=activeRows().map((x,i)=>filled(x)?i:-1).reduce((a,b)=>Math.max(a,b),0);SR={r1:0,c1:0,r2:last,c2:3};drawSpendRange()}
+  else if(k==='z'||k==='Z'){e.preventDefault();undo()}else if(SR&&AR[k]){e.preventDefault();jump(AR[k][0],AR[k][1],e.shiftKey)}else if(SR&&k==='Home'){e.preventDefault();SR={r1:0,c1:0,r2:0,c2:0};drawSpendRange();cell(0,0)?.scrollIntoView({block:'nearest',inline:'nearest'})}else if(SR&&k==='End'){e.preventDefault();const l=activeRows().map((x,i)=>filled(x)?i:-1).reduce((a,b)=>Math.max(a,b),0);SR={r1:l,c1:3,r2:l,c2:3};drawSpendRange();cell(l,3)?.scrollIntoView({block:'nearest',inline:'nearest'})}return}
  if(!SR)return;
  const ar={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[k];
  if(ar){e.preventDefault();move(ar[0],ar[1],e.shiftKey)}
@@ -778,6 +828,8 @@ if(lp){lp.addEventListener('keydown',updateCaps);lp.addEventListener('keyup',upd
 })();
 theme();
 if(sess)unlock(1);else lock();
+function checkFocusDue(){if(!('Notification' in window)||Notification.permission!=='granted'||document.body.classList.contains('lk'))return;const key='focusDueNotice-'+today(),due=S.td.filter(x=>x.d===today());if(due.length&&!sessionStorage.getItem(key)){new Notification('Focus: tasks due today',{body:due.map(x=>x.t).join(' · ')});sessionStorage.setItem(key,'1')}}
+checkFocusDue();setInterval(checkFocusDue,60000);
 </script>
 </body>
 </html>
