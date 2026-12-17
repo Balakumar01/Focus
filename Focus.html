@@ -302,11 +302,11 @@ dialog{background:var(--bg);border:1px solid var(--line)}
 <body class="lk">
 <div class="lg" id="lg"><form id="lf" class="lc">
 <div class="lm" aria-hidden="true"><svg viewBox="0 0 64 64" width="42" height="42"><circle cx="27" cy="38" r="20" fill="none" stroke="#fff" stroke-width="5"/><circle cx="27" cy="38" r="10" fill="none" stroke="#fff" stroke-width="5"/><path d="M27 38L53 12M43 12h10v10" fill="none" stroke="#ffc247" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 47l5 5 10-12" fill="none" stroke="#ffc247" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>Welcome back</h2><p class="ls">Sign in to your Focus workspace</p>
-<label>Username<input id="lu" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+<label>Email address<input id="lu" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@example.com" required></label>
 <label>Password<span class="pw"><input id="lp" type="password" autocomplete="current-password" required><button type="button" data-act="eye" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label><p id="capswarn" class="capswarn" role="status">⚠ Caps Lock is ON</p>
-<label class="kl"><input type="checkbox" id="lkeep" checked>Keep me signed in on this device</label>
+<p class="sm" style="margin-top:10px">Use the email and password for the Supabase user account you created.</p>
 <p id="le" class="le" role="alert"></p>
-<button class="pri big">Sign in</button></form></div>
+<button class="pri big" id="loginBtn">Sign in securely</button></form></div>
 <header><div class="brandlock"><div class="brandmark" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="27" cy="38" r="20" fill="none" stroke="#fff" stroke-width="5"/><circle cx="27" cy="38" r="10" fill="none" stroke="#fff" stroke-width="5"/><path d="M27 38L53 12M43 12h10v10" fill="none" stroke="#ffc247" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 47l5 5 10-12" fill="none" stroke="#ffc247" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="brandname">Focus</div><p class="brandtag">Plan · Organize · Achieve</p><p id="sub"></p></div></div><button class="av" data-act="menu" aria-label="Account and backup">B</button></header>
 <main id="app"></main>
 <div class="appcredit">Made for meaningful progress <span class="creditdot">•</span> Built by <strong>Balakumar</strong></div>
@@ -321,11 +321,15 @@ dialog{background:var(--bg);border:1px solid var(--line)}
 </nav>
 <dialog id="dlg"></dialog>
 <button id="note" data-act="undo" hidden></button>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const cy=(s,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
-const H=2634664925985457,NAME='Bala',AK='focus.auth',K='focus.v2',$=s=>document.querySelector(s),dlg=$('#dlg');
-let ok=true,last=null,ce=0,sess=false;
-try{localStorage.setItem('_t','1');localStorage.removeItem('_t');sess=localStorage.getItem(AK)==H}catch(e){ok=false}
+const NAME='Bala',K='focus.v2',$=s=>document.querySelector(s),dlg=$('#dlg');
+const SUPABASE_URL='https://emipinuldeuwnwqvtovnm.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_cfwuGcZ5WGv0BiAcofhPug_S_z5r1Sh';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let ok=true,last=null,ce=0,sess=false,cloudReady=false,cloudUser=null,cloudChannel=null,cloudSaveTimer=null,applyingRemote=false,lastCloudPayload='';
+try{localStorage.setItem('_t','1');localStorage.removeItem('_t')}catch(e){ok=false}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9),p2=n=>String(n).padStart(2,'0');
 const ad=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
@@ -348,18 +352,23 @@ const rowFilled=x=>S.tab==='todo'?!!(x&&(x.d||x.t||x.c||x.n)):filled(x);
 const blankActive=()=>S.tab==='todo'?blankTodo():blank();
 const padActive=()=>{const rows=activeRows();while(rows.length<25||rowFilled(rows[rows.length-1]))rows.push(blankActive())};
 const norm=d=>{d.sp=(d.sp||[]).map(x=>({...x,by:x.by||''}));d.cats=d.cats||CATS.slice();d.cur=d.cur||'';d.fl=d.fl||{y:[],m:[],r:[]};d.th=d.th||'auto';d.bud=+d.bud||0;d.inv=Array.isArray(d.inv)?d.inv.map(x=>({id:x.id||uid(),d:x.d||'',a:x.a??x.p??'',r:x.r??(x.p!==undefined?(x.a??''):(x.amount??'')),by:x.by??x.c??''})):[];d.notes=d.notes||'';if(!d.todoSheetV){d.todoView='table';d.todoSheetV=1}else d.todoView=d.todoView||'table';if(!d.v){d.sp=d.sp.filter(filled).reverse();d.v=3}pad(d);return d};
-const fresh=()=>({v:3,td:[['Plan this week’s Instagram posts',1,'Instagram'],['Log this month’s payments',1,'Personal'],['Finish the next course module',2,'Learning'],['Excel add-in: write the MVP feature list',3,'Work'],['Book the MS exam date',5,'Exam'],['Compare term insurance, LIC, Post Office',7,'Life plan'],['Clean mobile',null,'Errands'],['Buy new things',null,'Errands'],['Join TT: find a club or coach',null,'Life plan'],['Car driving class: shortlist 2 schools',null,'Life plan'],['Choose a car model',null,'Life plan']].map(([t,n,c])=>({id:uid(),t,d:n==null?'':ad(n),c})),sp:[],tab:'home'});
+const fresh=()=>({v:3,td:[],sp:[],inv:[],notes:'',cats:CATS.slice(),tab:'home',todoView:'table',todoSheetV:1,th:'auto',bud:0,fl:{y:[],m:[],r:[]}});
 let S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!Array.isArray(S.td)||!Array.isArray(S.sp))S=fresh();
 norm(S);
-const importedTransactions=[{"id":null,"d":"2026-10-29","a":"18","r":"RRD CAFÉ"},{"id":null,"d":"2026-10-29","a":"19","r":"RECHARGE"},{"id":null,"d":"2026-10-29","a":"34","r":"RRD CAFÉ"},{"id":null,"d":"2026-10-29","a":"40","r":"RRD CAFÉ"},{"id":null,"d":"2026-10-29","a":"350","r":"Petrol"},{"id":null,"d":"2026-10-29","a":"80","r":"Rapido"},{"id":null,"d":"2026-10-29","a":"12","r":"RRD Tea stall"},{"id":null,"d":"2026-10-29","a":"100","r":"RRD CAFÉ"},{"id":null,"d":"2026-10-29","a":"36","r":"RRD CAFÉ"},{"id":null,"d":"2026-10-30","a":"15","r":"RRD Tea stall"},{"id":null,"d":"2026-10-30","a":"50","r":"Rapido"},{"id":null,"d":"2026-10-30","a":"35","r":"RRD food"},{"id":null,"d":"2026-10-30","a":"20","r":"RRD food"},{"id":null,"d":"2026-10-30","a":"18","r":"RRD CAFÉ"},{"id":null,"d":"2026-10-30","a":"3000","r":"FAMILY TRANSFER"},{"id":null,"d":"2026-10-30","a":"5500","r":"FAMILY TRANSFER"},{"id":null,"d":"2026-10-30","a":"1000","r":"FAMILY TRANSFER"},{"id":null,"d":"2026-10-31","a":"22","r":"RRD Tea stall"},{"id":null,"d":"2026-10-31","a":"20","r":"RRD CAFÉ"},{"id":null,"d":"2026-10-31","a":"163","r":"TEA SHOP"},{"id":null,"d":"2026-10-31","a":"223","r":"HOTEL FOOD"},{"id":null,"d":"2026-11-01","a":"700","r":"MOBILE SERVICE"},{"id":null,"d":"2026-11-01","a":"2198","r":"GROCERIES"},{"id":null,"d":"2026-11-01","a":"99","r":"SPOTIFY PREMIUM"},{"id":null,"d":"2026-11-02","a":"40","r":"TEA SHOP"},{"id":null,"d":"2026-11-02","a":"180","r":"PERSONAL CARE"},{"id":null,"d":"2026-11-02","a":"38","r":"GROCERIES"},{"id":null,"d":"2026-11-03","a":"150","r":"SNACKS"},{"id":null,"d":"2026-11-03","a":"19","r":"RECHARGE"},{"id":null,"d":"2026-11-03","a":"120","r":"Rapido"},{"id":null,"d":"2026-11-03","a":"30","r":"Metro"},{"id":null,"d":"2026-11-03","a":"30","r":"RRD food"},{"id":null,"d":"2026-11-03","a":"185.69","r":"HOTEL FOOD"},{"id":null,"d":"2026-11-04","a":"10000","r":"ATM Withdrawal"},{"id":null,"d":"2026-11-04","a":"1849","r":"RECHARGE"},{"id":null,"d":"2026-11-04","a":"70","r":"Rapido"},{"id":null,"d":"2026-11-04","a":"48","r":"GROCERIES"},{"id":null,"d":"2026-11-04","a":"7","r":"Metro"},{"id":null,"d":"2026-11-04","a":"200","r":"Metro"},{"id":null,"d":"2026-11-04","a":"40","r":"RRD food"},{"id":null,"d":"2026-11-05","a":"80","r":"RRD CAFÉ"},{"id":null,"d":"2026-11-05","a":"20","r":"RRD Tea stall"},{"id":null,"d":"2026-11-05","a":"242","r":"RECHARGE"},{"id":null,"d":"2026-11-05","a":"19641.16","r":"EMI"},{"id":null,"d":"2026-11-05","a":"438.4","r":"HOTEL FOOD"},{"id":null,"d":"2026-11-05","a":"15","r":"Metro"},{"id":null,"d":"2026-11-05","a":"45","r":"RRD food"},{"id":null,"d":"2026-11-05","a":"20","r":"RRD food"},{"id":null,"d":"2026-11-05","a":"141","r":"HOTEL FOOD"},{"id":null,"d":"2026-11-05","a":"35","r":"RRD CAFÉ"},{"id":null,"d":"2026-11-06","a":"163.19","r":"HOTEL FOOD"},{"id":null,"d":"2026-11-06","a":"194","r":"GROCERIES"},{"id":null,"d":"2026-11-06","a":"20000","r":"FAMILY TRANSFER"},{"id":null,"d":"2026-11-06","a":"443","r":"RECHARGE"},{"id":null,"d":"2026-11-06","a":"10","r":"RECHARGE"},{"id":null,"d":"2026-11-07","a":"30","r":"MOVIE"},{"id":null,"d":"2026-11-07","a":"220","r":"MOVIE"},{"id":null,"d":"2026-11-07","a":"4381","r":"EMI"},{"id":null,"d":"2026-11-07","a":"4091","r":"EMI"},{"id":null,"d":"2026-11-07","a":"569","r":"ONLINE SHOPPING"},{"id":null,"d":"2026-11-08","a":"299","r":"PERSONAL CARE"},{"id":null,"d":"2026-11-09","a":"24","r":"Metro"},{"id":null,"d":"2026-11-09","a":"40","r":"RRD food"},{"id":null,"d":"2026-11-10","a":"40","r":"RRF CAFÉ"},{"id":null,"d":"2026-11-10","a":"707","r":"ONLINE SHOPPING"},{"id":null,"d":"2026-11-10","a":"80","r":"Rapido"},{"id":null,"d":"2026-11-10","a":"45","r":"RRD Tea stall"},{"id":null,"d":"2026-11-11","a":"20","r":"RRD CAFÉ"},{"id":null,"d":"2026-11-11","a":"492","r":"ONLINE SHOPPING"},{"id":null,"d":"2026-11-11","a":"25","r":"TEA SHOP"},{"id":null,"d":"2026-11-11","a":"24","r":"GROCERIES"},{"id":null,"d":"2026-11-11","a":"30","r":"RRD food"},{"id":null,"d":"2026-11-11","a":"70","r":"RRD CAFÉ"},{"id":null,"d":"2026-11-13","a":"20","r":"RRD CAFÉ"},{"id":null,"d":"2026-11-13","a":"80","r":"Rapido"},{"id":null,"d":"2026-11-13","a":"27","r":"SNACKS"},{"id":null,"d":"2026-11-13","a":"75","r":"HOTEL FOOD"},{"id":null,"d":"2026-11-13","a":"20","r":"GROCERIES"},{"id":null,"d":"2026-11-14","a":"20","r":"TEA SHOP"},{"id":null,"d":"2026-11-14","a":"50","r":"Rapido"},{"id":null,"d":"2026-11-14","a":"405","r":"ONLINE SHOPPING"},{"id":null,"d":"2026-11-14","a":"309","r":"TURF"},{"id":null,"d":"2026-11-14","a":"90","r":"HOTEL FOOD"},{"id":null,"d":"2026-11-15","a":"2500","r":"ABBAS OPTICALS"},{"id":null,"d":"2026-11-15","a":"2400","r":"PERSONAL CARE"},{"id":null,"d":"2026-11-15","a":"250","r":"Petrol"},{"id":null,"d":"2026-11-16","a":"90","r":"SNACKS"},{"id":null,"d":"2026-11-16","a":"55","r":"RRD food"},{"id":null,"d":"2026-11-16","a":"10","r":"RRD Tea stall"},{"id":null,"d":"2026-11-16","a":"20","r":"RRD Tea stall"},{"id":null,"d":"2026-11-16","a":"40","r":"RRD CAFÉ"},{"id":null,"d":"2026-11-17","a":"10","r":"RRD Tea stall"},{"id":null,"d":"2026-11-17","a":"100","r":"METRO"},{"id":null,"d":"2026-11-17","a":"880","r":"MOVIE"},{"id":null,"d":"2026-11-17","a":"80","r":"Rapido"},{"id":null,"d":"2026-11-17","a":"20","r":"RRD CAFÉ"},{"id":null,"d":"2026-11-18","a":"16","r":"RRD Tea stall"},{"id":null,"d":"2026-11-18","a":"20","r":"RRD Tea stall"},{"id":null,"d":"2026-11-18","a":"20","r":"RRD CAFÉ"},{"id":null,"d":"2026-11-18","a":"650","r":"HOTEL FOOD"},{"id":null,"d":"2026-11-19","a":"10","r":"SNACKS"},{"id":null,"d":"2026-11-19","a":"290","r":"HOTEL FOOD"},{"id":null,"d":"2026-11-19","a":"100","r":"PERSONAL CARE"},{"id":null,"d":"2026-11-19","a":"24","r":"Metro"},{"id":null,"d":"2026-11-19","a":"36","r":"SNACKS"},{"id":null,"d":"2026-11-19","a":"40","r":"RRD CAFÉ"},{"id":null,"d":"2026-11-20","a":"12","r":"RRD Tea stall"},{"id":null,"d":"2026-11-20","a":"20","r":"RRD CAFÉ"},{"id":null,"d":"2026-11-20","a":"35","r":"Rapido"},{"id":null,"d":"2026-11-20","a":"12","r":"RRD Tea stall"},{"id":null,"d":"2026-11-21","a":"19","r":"RECHARGE"},{"id":null,"d":"2026-11-21","a":"12","r":"RRD Tea stall"},{"id":null,"d":"2026-11-21","a":"25","r":"SNACKS"},{"id":null,"d":"2026-11-21","a":"19","r":"RECHARGE"},{"id":null,"d":"2026-11-21","a":"150","r":"Petrol"},{"id":null,"d":"2026-11-21","a":"90","r":"HOTEL FOOD"},{"id":null,"d":"2026-11-21","a":"29327","r":"MOBILE PURCHASE"},{"id":null,"d":"2026-11-22","a":"4151.99","r":"DRESS PURCHASE"},{"id":null,"d":"2026-11-22","a":"469.87","r":"DRESS PURCHASE"},{"id":null,"d":"2026-11-22","a":"2719.3","r":"DRESS PURCHASE"},{"id":null,"d":"2026-11-22","a":"375","r":"HOTEL FOOD"},{"id":null,"d":"2026-11-22","a":"2294","r":"DRESS PURCHASE"},{"id":null,"d":"2026-11-22","a":"210","r":"PETROL"},{"id":null,"d":"2026-11-22","a":"32","r":"GROCERIES"},{"id":null,"d":"2026-11-23","a":"1783","r":"Wife Gift"},{"id":null,"d":"2026-11-24","a":"5000","r":"Water Heater"},{"id":null,"d":"2026-11-24","a":"700","r":"Clinic Foot Swathi"},{"id":null,"d":"2026-11-24","a":"304","r":"ONLINE SHOPPING"}];
-if(!S.nov2026TransactionsImported){
-  S.sp=S.sp.filter(filled);
-  S.sp.unshift(...importedTransactions.map(x=>({...x,id:uid()})).reverse());
-  S.nov2026TransactionsImported=true;
-  pad(S);
-}
-const save=()=>{if(ok)try{localStorage.setItem(K,JSON.stringify(S))}catch(e){ok=false}};
+const save=()=>{
+ const snapshot=JSON.stringify(S);
+ if(ok)try{localStorage.setItem(K,snapshot)}catch(e){ok=false}
+ if(!cloudReady||!cloudUser||applyingRemote)return;
+ clearTimeout(cloudSaveTimer);
+ cloudSaveTimer=setTimeout(async()=>{
+  const payload=JSON.stringify(S);
+  lastCloudPayload=payload;
+  const {error}=await sb.from('focus_data').upsert({user_id:cloudUser.id,data:JSON.parse(payload),updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error){console.error('Focus cloud save failed:',error);toast('Cloud sync issue: '+error.message);return}
+  lastCloudPayload=payload;
+ },650);
+};
 const toast=m=>{const n=$('#note');n.textContent=m;n.hidden=false;navigator.vibrate&&navigator.vibrate(8);clearTimeout(toast.t);toast.t=setTimeout(()=>n.hidden=true,4500)};
 const tot=()=>{const m=today().slice(0,7),rows=activeRows();if(S.tab==='todo'){if($('#tm'))$('#tm').textContent=rows.filter(rowFilled).length;if($('#ta'))$('#ta').textContent=rows.filter(x=>x.d&&x.d<today()).length;return}const v=x=>S.tab==='investment'?(+x.r||0):(+x.a||0);if($('#tm'))$('#tm').textContent=money(rows.filter(x=>(x.d||'').startsWith(m)).reduce((n,x)=>n+v(x),0));if($('#ta'))$('#ta').textContent=money(rows.reduce((n,x)=>n+v(x),0))};
 const mq=matchMedia('(prefers-color-scheme:dark)'),theme=()=>document.documentElement.classList.toggle('dk',S.th=='dark'||(S.th!='light'&&mq.matches));
@@ -711,7 +720,7 @@ function menu(){
 
 function render(j){if(ed)commit();
  const a=$('#addf'),keep=a&&[a.elements.t.value,a.elements.d.value];
- $('#sub').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})+(ok?'':'. Preview only, changes are not saved here');
+ $('#sub').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})+(ok?' · Cloud sync enabled':'. Preview only, changes are not saved here');
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==S.tab));
  const A=$('#app');A.innerHTML=({home:vHome,todo:vTodo,dates:vDates,spend:vSpend,investment:vInvestment,investchart:vInvestChart,chart:vChart}[S.tab]||vHome)();
  if(j){A.classList.remove('in');void A.offsetWidth;A.classList.add('in')}
@@ -728,9 +737,43 @@ const unlock=(fast,home)=>{
  if(fast){document.body.classList.remove('lk');return}
  g.classList.add('out');setTimeout(()=>{document.body.classList.remove('lk');g.classList.remove('out')},350);
 };
-const lock=()=>{document.body.classList.add('lk');window.rainStart&&rainStart();$('#lp').value='';$('#le').textContent='';setTimeout(()=>$('#lu').focus(),60)};
+const lock=()=>{cloudReady=false;cloudUser=null;document.body.classList.add('lk');window.rainStart&&rainStart();$('#lp').value='';$('#le').textContent='';setTimeout(()=>$('#lu').focus(),60)};
+const showLoginError=message=>{$('#le').textContent=message;const c=$('#lf');c.classList.remove('bad');void c.offsetWidth;c.classList.add('bad')};
+const startRealtime= user=>{
+ if(cloudChannel)sb.removeChannel(cloudChannel);
+ cloudChannel=sb.channel('focus-data-'+user.id)
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'focus_data',filter:'user_id=eq.'+user.id},payload=>{
+   const incoming=JSON.stringify(payload.new.data||{});
+   if(incoming===lastCloudPayload)return;
+   applyingRemote=true;
+   try{S=norm(payload.new.data||{});if(ok)localStorage.setItem(K,JSON.stringify(S));lastCloudPayload=incoming;render(1)}
+   finally{applyingRemote=false}
+  }).subscribe();
+};
+const openWorkspace=async(user,fast)=>{
+ cloudUser=user;
+ const {data:row,error}=await sb.from('focus_data').select('data').eq('user_id',user.id).maybeSingle();
+ if(error)throw error;
+ if(row&&row.data){S=norm(row.data);lastCloudPayload=JSON.stringify(row.data);if(ok)localStorage.setItem(K,JSON.stringify(S));}
+ else{
+  // Fresh-start mode: intentionally ignore any legacy browser-only data.
+  S=norm(fresh());
+  if(ok)try{localStorage.removeItem(K);localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+  const initial=JSON.stringify(S);
+  const {error:insertError}=await sb.from('focus_data').upsert({user_id:user.id,data:JSON.parse(initial),updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(insertError)throw insertError;
+  lastCloudPayload=initial;
+ }
+ cloudReady=true;sess=true;startRealtime(user);unlock(!!fast,1);
+};
+const startAuth=async()=>{
+ lock();
+ const {data,error}=await sb.auth.getSession();
+ if(error){showLoginError('Could not check your sign-in session: '+error.message);return}
+ if(data.session){try{await openWorkspace(data.session.user,true)}catch(e){console.error(e);showLoginError('Could not load your cloud data: '+e.message)}}
+};
 
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
  const t=e.target;
  if(t.type=='date')try{t.showPicker()}catch(x){}
  const b=t.closest('[data-act],[data-tab]');if(!b)return;
@@ -785,18 +828,23 @@ document.addEventListener('click',e=>{
    toast('CSV downloaded');return
   }
   case'exp':{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='focus-backup.json';a.click();return}
-  case'out':try{localStorage.removeItem(AK)}catch(x){}sess=false;dlg.close();lock();return;
+  case'out':sess=false;dlg.close();clearTimeout(cloudSaveTimer);if(cloudChannel){sb.removeChannel(cloudChannel);cloudChannel=null}cloudReady=false;cloudUser=null;await sb.auth.signOut();lock();return;
   case'close':dlg.close();return;
  }
  render();
 });
 
-document.addEventListener('submit',e=>{
+document.addEventListener('submit',async e=>{
  e.preventDefault();
  if(e.target.id=='lf'){
-  const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;
-  if(cy('focus|'+u+'|'+p)==H){sess=true;if($('#lkeep').checked)try{localStorage.setItem(AK,H)}catch(x){}unlock(0,1)}
-  else{const c=$('#lf');c.classList.remove('bad');void c.offsetWidth;c.classList.add('bad');$('#le').textContent='That username or password is not right. Check both and try again.';$('#lp').select()}
+  const email=$('#lu').value.trim(),password=$('#lp').value,button=$('#loginBtn');
+  button.disabled=true;button.textContent='Signing in…';$('#le').textContent='';
+  try{
+   const {data,error}=await sb.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   await openWorkspace(data.user,false);
+  }catch(error){console.error('Focus sign-in failed:',error);showLoginError(error.message||'Sign-in failed. Please try again.');$('#lp').select()}
+  finally{button.disabled=false;button.textContent='Sign in securely'}
   return;
  }
  if(e.target.id!='addf')return;
@@ -938,7 +986,7 @@ if(lp){lp.addEventListener('keydown',updateCaps);lp.addEventListener('keyup',upd
  addEventListener('resize',()=>{if(id)size()});
 })();
 theme();
-if(sess)unlock(1);else lock();
+startAuth().catch(error=>{console.error(error);showLoginError('Unable to connect to Supabase: '+error.message)});
 function checkFocusDue(){if(!('Notification' in window)||Notification.permission!=='granted'||document.body.classList.contains('lk'))return;const key='focusDueNotice-'+today(),due=S.td.filter(x=>x.d===today());if(due.length&&!sessionStorage.getItem(key)){new Notification('Focus: tasks due today',{body:due.map(x=>x.t).join(' · ')});sessionStorage.setItem(key,'1')}}
 checkFocusDue();setInterval(checkFocusDue,60000);
 </script>
