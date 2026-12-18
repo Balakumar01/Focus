@@ -301,12 +301,12 @@ dialog{background:var(--bg);border:1px solid var(--line)}
 </head>
 <body class="lk">
 <div class="lg" id="lg"><form id="lf" class="lc">
-<div class="lm" aria-hidden="true"><svg viewBox="0 0 64 64" width="42" height="42"><circle cx="27" cy="38" r="20" fill="none" stroke="#fff" stroke-width="5"/><circle cx="27" cy="38" r="10" fill="none" stroke="#fff" stroke-width="5"/><path d="M27 38L53 12M43 12h10v10" fill="none" stroke="#ffc247" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 47l5 5 10-12" fill="none" stroke="#ffc247" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>Welcome back</h2><p class="ls">Sign in to your Focus workspace</p>
-<label>Email address<input id="lu" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@example.com" required></label>
+<div class="lm" aria-hidden="true"><svg viewBox="0 0 64 64" width="42" height="42"><circle cx="27" cy="38" r="20" fill="none" stroke="#fff" stroke-width="5"/><circle cx="27" cy="38" r="10" fill="none" stroke="#fff" stroke-width="5"/><path d="M27 38L53 12M43 12h10v10" fill="none" stroke="#ffc247" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 47l5 5 10-12" fill="none" stroke="#ffc247" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>Welcome back</h2><p class="ls">Sign in to your Focus workspace using your Supabase email and password</p>
+<label>Email address<input id="lu" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
 <label>Password<span class="pw"><input id="lp" type="password" autocomplete="current-password" required><button type="button" data-act="eye" aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label><p id="capswarn" class="capswarn" role="status">⚠ Caps Lock is ON</p>
-<p class="sm" style="margin-top:10px">Use the email and password for the Supabase user account you created.</p>
+<label class="kl"><input type="checkbox" id="lkeep" checked>Keep me signed in on this device</label>
 <p id="le" class="le" role="alert"></p>
-<button class="pri big" id="loginBtn">Sign in securely</button></form></div>
+<button class="pri big">Sign in</button></form></div>
 <header><div class="brandlock"><div class="brandmark" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="27" cy="38" r="20" fill="none" stroke="#fff" stroke-width="5"/><circle cx="27" cy="38" r="10" fill="none" stroke="#fff" stroke-width="5"/><path d="M27 38L53 12M43 12h10v10" fill="none" stroke="#ffc247" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 47l5 5 10-12" fill="none" stroke="#ffc247" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="brandname">Focus</div><p class="brandtag">Plan · Organize · Achieve</p><p id="sub"></p></div></div><button class="av" data-act="menu" aria-label="Account and backup">B</button></header>
 <main id="app"></main>
 <div class="appcredit">Made for meaningful progress <span class="creditdot">•</span> Built by <strong>Balakumar</strong></div>
@@ -323,13 +323,13 @@ dialog{background:var(--bg);border:1px solid var(--line)}
 <button id="note" data-act="undo" hidden></button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const cy=(s,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
-const NAME='Bala',K='focus.v2',$=s=>document.querySelector(s),dlg=$('#dlg');
-const SUPABASE_URL='https://emipinuldeuwnwqvtovnm.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY='sb_publishable_cfwuGcZ5WGv0BiAcofhPug_S_z5r1Sh';
+const SUPABASE_URL="https://emipinuldeuwnwqvtovnm.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_cfwuGcZ5WGv0BiAcofhPug_S_z5r1Sh";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-let ok=true,last=null,ce=0,sess=false,cloudReady=false,cloudUser=null,cloudChannel=null,cloudSaveTimer=null,applyingRemote=false,lastCloudPayload='';
-try{localStorage.setItem('_t','1');localStorage.removeItem('_t')}catch(e){ok=false}
+let cloudUser=null, cloudChannel=null, cloudSaveTimer=null, cloudBusy=false;
+const cy=(s,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
+const H=2634664925985457,NAME='Bala',AK='focus.auth',K='focus.v2',$=s=>document.querySelector(s),dlg=$('#dlg');
+let ok=true,last=null,ce=0,sess=false;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9),p2=n=>String(n).padStart(2,'0');
 const ad=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
@@ -352,23 +352,14 @@ const rowFilled=x=>S.tab==='todo'?!!(x&&(x.d||x.t||x.c||x.n)):filled(x);
 const blankActive=()=>S.tab==='todo'?blankTodo():blank();
 const padActive=()=>{const rows=activeRows();while(rows.length<25||rowFilled(rows[rows.length-1]))rows.push(blankActive())};
 const norm=d=>{d.sp=(d.sp||[]).map(x=>({...x,by:x.by||''}));d.cats=d.cats||CATS.slice();d.cur=d.cur||'';d.fl=d.fl||{y:[],m:[],r:[]};d.th=d.th||'auto';d.bud=+d.bud||0;d.inv=Array.isArray(d.inv)?d.inv.map(x=>({id:x.id||uid(),d:x.d||'',a:x.a??x.p??'',r:x.r??(x.p!==undefined?(x.a??''):(x.amount??'')),by:x.by??x.c??''})):[];d.notes=d.notes||'';if(!d.todoSheetV){d.todoView='table';d.todoSheetV=1}else d.todoView=d.todoView||'table';if(!d.v){d.sp=d.sp.filter(filled).reverse();d.v=3}pad(d);return d};
-const fresh=()=>({v:3,td:[],sp:[],inv:[],notes:'',cats:CATS.slice(),tab:'home',todoView:'table',todoSheetV:1,th:'auto',bud:0,fl:{y:[],m:[],r:[]}});
-let S=null;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
-if(!S||!Array.isArray(S.td)||!Array.isArray(S.sp))S=fresh();
-norm(S);
-const save=()=>{
- const snapshot=JSON.stringify(S);
- if(ok)try{localStorage.setItem(K,snapshot)}catch(e){ok=false}
- if(!cloudReady||!cloudUser||applyingRemote)return;
- clearTimeout(cloudSaveTimer);
- cloudSaveTimer=setTimeout(async()=>{
-  const payload=JSON.stringify(S);
-  lastCloudPayload=payload;
-  const {error}=await sb.from('focus_data').upsert({user_id:cloudUser.id,data:JSON.parse(payload),updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  if(error){console.error('Focus cloud save failed:',error);toast('Cloud sync issue: '+error.message);return}
-  lastCloudPayload=payload;
- },650);
-};
+const fresh=()=>({v:3,td:[],sp:[],inv:[],cats:CATS.slice(),cur:'',fl:{y:[],m:[],r:[]},th:'auto',bud:0,notes:'',todoView:'table',todoSheetV:1,tab:'home'});
+let S=fresh(); norm(S);
+let cloudReady=false;
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){ok=false} if(cloudUser&&cloudReady){clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(pushCloud,500)}};
+async function pushCloud(){if(!cloudUser||!cloudReady||cloudBusy)return;cloudBusy=true;const payload={user_id:cloudUser.id,data:S,updated_at:new Date().toISOString()};const {error}=await sb.from('focus_data').upsert(payload,{onConflict:'user_id'});cloudBusy=false;if(error)toast('Cloud save failed: '+error.message);}
+async function loadCloud(){const {data,error}=await sb.from('focus_data').select('data').eq('user_id',cloudUser.id).maybeSingle();if(error)throw error;if(data&&data.data){S=norm(data.data)}else{S=fresh();norm(S);await pushCloud()}cloudReady=true;save();}
+function startRealtime(){if(cloudChannel)sb.removeChannel(cloudChannel);cloudChannel=sb.channel('focus-data-'+cloudUser.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'focus_data',filter:'user_id=eq.'+cloudUser.id},payload=>{if(payload.new&&payload.new.data){S=norm(payload.new.data);try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}render(1);toast('Focus synced from another device')}}).subscribe()}
+async function finishLogin(){const {data:{user},error}=await sb.auth.getUser();if(error||!user){throw error||new Error('No authenticated user')}cloudUser=user;await loadCloud();startRealtime();sess=true;unlock(0,1);toast('Signed in and connected to cloud')}
 const toast=m=>{const n=$('#note');n.textContent=m;n.hidden=false;navigator.vibrate&&navigator.vibrate(8);clearTimeout(toast.t);toast.t=setTimeout(()=>n.hidden=true,4500)};
 const tot=()=>{const m=today().slice(0,7),rows=activeRows();if(S.tab==='todo'){if($('#tm'))$('#tm').textContent=rows.filter(rowFilled).length;if($('#ta'))$('#ta').textContent=rows.filter(x=>x.d&&x.d<today()).length;return}const v=x=>S.tab==='investment'?(+x.r||0):(+x.a||0);if($('#tm'))$('#tm').textContent=money(rows.filter(x=>(x.d||'').startsWith(m)).reduce((n,x)=>n+v(x),0));if($('#ta'))$('#ta').textContent=money(rows.reduce((n,x)=>n+v(x),0))};
 const mq=matchMedia('(prefers-color-scheme:dark)'),theme=()=>document.documentElement.classList.toggle('dk',S.th=='dark'||(S.th!='light'&&mq.matches));
@@ -720,7 +711,7 @@ function menu(){
 
 function render(j){if(ed)commit();
  const a=$('#addf'),keep=a&&[a.elements.t.value,a.elements.d.value];
- $('#sub').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})+(ok?' · Cloud sync enabled':'. Preview only, changes are not saved here');
+ $('#sub').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})+(ok?'':'. Preview only, changes are not saved here');
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==S.tab));
  const A=$('#app');A.innerHTML=({home:vHome,todo:vTodo,dates:vDates,spend:vSpend,investment:vInvestment,investchart:vInvestChart,chart:vChart}[S.tab]||vHome)();
  if(j){A.classList.remove('in');void A.offsetWidth;A.classList.add('in')}
@@ -737,43 +728,9 @@ const unlock=(fast,home)=>{
  if(fast){document.body.classList.remove('lk');return}
  g.classList.add('out');setTimeout(()=>{document.body.classList.remove('lk');g.classList.remove('out')},350);
 };
-const lock=()=>{cloudReady=false;cloudUser=null;document.body.classList.add('lk');window.rainStart&&rainStart();$('#lp').value='';$('#le').textContent='';setTimeout(()=>$('#lu').focus(),60)};
-const showLoginError=message=>{$('#le').textContent=message;const c=$('#lf');c.classList.remove('bad');void c.offsetWidth;c.classList.add('bad')};
-const startRealtime= user=>{
- if(cloudChannel)sb.removeChannel(cloudChannel);
- cloudChannel=sb.channel('focus-data-'+user.id)
-  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'focus_data',filter:'user_id=eq.'+user.id},payload=>{
-   const incoming=JSON.stringify(payload.new.data||{});
-   if(incoming===lastCloudPayload)return;
-   applyingRemote=true;
-   try{S=norm(payload.new.data||{});if(ok)localStorage.setItem(K,JSON.stringify(S));lastCloudPayload=incoming;render(1)}
-   finally{applyingRemote=false}
-  }).subscribe();
-};
-const openWorkspace=async(user,fast)=>{
- cloudUser=user;
- const {data:row,error}=await sb.from('focus_data').select('data').eq('user_id',user.id).maybeSingle();
- if(error)throw error;
- if(row&&row.data){S=norm(row.data);lastCloudPayload=JSON.stringify(row.data);if(ok)localStorage.setItem(K,JSON.stringify(S));}
- else{
-  // Fresh-start mode: intentionally ignore any legacy browser-only data.
-  S=norm(fresh());
-  if(ok)try{localStorage.removeItem(K);localStorage.setItem(K,JSON.stringify(S))}catch(e){}
-  const initial=JSON.stringify(S);
-  const {error:insertError}=await sb.from('focus_data').upsert({user_id:user.id,data:JSON.parse(initial),updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  if(insertError)throw insertError;
-  lastCloudPayload=initial;
- }
- cloudReady=true;sess=true;startRealtime(user);unlock(!!fast,1);
-};
-const startAuth=async()=>{
- lock();
- const {data,error}=await sb.auth.getSession();
- if(error){showLoginError('Could not check your sign-in session: '+error.message);return}
- if(data.session){try{await openWorkspace(data.session.user,true)}catch(e){console.error(e);showLoginError('Could not load your cloud data: '+e.message)}}
-};
+const lock=()=>{document.body.classList.add('lk');window.rainStart&&rainStart();$('#lp').value='';$('#le').textContent='';setTimeout(()=>$('#lu').focus(),60)};
 
-document.addEventListener('click',async e=>{
+document.addEventListener('click',e=>{
  const t=e.target;
  if(t.type=='date')try{t.showPicker()}catch(x){}
  const b=t.closest('[data-act],[data-tab]');if(!b)return;
@@ -828,23 +785,19 @@ document.addEventListener('click',async e=>{
    toast('CSV downloaded');return
   }
   case'exp':{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='focus-backup.json';a.click();return}
-  case'out':sess=false;dlg.close();clearTimeout(cloudSaveTimer);if(cloudChannel){sb.removeChannel(cloudChannel);cloudChannel=null}cloudReady=false;cloudUser=null;await sb.auth.signOut();lock();return;
+  case'out':sess=false;cloudReady=false;cloudUser=null;if(cloudChannel)sb.removeChannel(cloudChannel);sb.auth.signOut();dlg.close();lock();return;
   case'close':dlg.close();return;
  }
  render();
 });
 
-document.addEventListener('submit',async e=>{
+document.addEventListener('submit',e=>{
  e.preventDefault();
  if(e.target.id=='lf'){
-  const email=$('#lu').value.trim(),password=$('#lp').value,button=$('#loginBtn');
-  button.disabled=true;button.textContent='Signing in…';$('#le').textContent='';
-  try{
-   const {data,error}=await sb.auth.signInWithPassword({email,password});
-   if(error)throw error;
-   await openWorkspace(data.user,false);
-  }catch(error){console.error('Focus sign-in failed:',error);showLoginError(error.message||'Sign-in failed. Please try again.');$('#lp').select()}
-  finally{button.disabled=false;button.textContent='Sign in securely'}
+  const email=$('#lu').value.trim(),password=$('#lp').value;
+  const submit=e.target.querySelector('button.pri');if(submit){submit.disabled=true;submit.textContent='Connecting…'}
+  $('#le').textContent='';
+  (async()=>{try{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;await finishLogin()}catch(err){$('#le').textContent=err.message||'Unable to sign in. Check your email and password.';$('#lp').select()}finally{if(submit){submit.disabled=false;submit.textContent='Sign in'}}})();
   return;
  }
  if(e.target.id!='addf')return;
@@ -986,7 +939,9 @@ if(lp){lp.addEventListener('keydown',updateCaps);lp.addEventListener('keyup',upd
  addEventListener('resize',()=>{if(id)size()});
 })();
 theme();
-startAuth().catch(error=>{console.error(error);showLoginError('Unable to connect to Supabase: '+error.message)});
+lock();
+sb.auth.getSession().then(async({data,error})=>{if(!error&&data.session){try{await finishLogin()}catch(e){$('#le').textContent=e.message||'Cloud connection failed'}}});
+sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){cloudUser=null;cloudReady=false;lock()}});
 function checkFocusDue(){if(!('Notification' in window)||Notification.permission!=='granted'||document.body.classList.contains('lk'))return;const key='focusDueNotice-'+today(),due=S.td.filter(x=>x.d===today());if(due.length&&!sessionStorage.getItem(key)){new Notification('Focus: tasks due today',{body:due.map(x=>x.t).join(' · ')});sessionStorage.setItem(key,'1')}}
 checkFocusDue();setInterval(checkFocusDue,60000);
 </script>
